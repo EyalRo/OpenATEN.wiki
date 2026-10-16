@@ -23,7 +23,7 @@ Two xHCI controllers: chipset (00:14.0, also webcam/Bluetooth, USB 2 half of the
 
 ## Hazards (learned the hard way)
 1. Kernel `usb-storage` re-probing the bridge repeatedly wedged the firmware (processes hung for minutes in `usb_stor_disconnect`). Detach the driver and keep it detached.
-2. A TX with no RX pending on the peer: the command block itself is not accepted, then the pipe stalls after ~5.5 s → always arm the receiver first.
+2. **Turn-taking**: one end does TX→RX, the other RX→TX; out-of-turn commands are refused until the owed exchange is done (survives process exit and resets). The receiver must read its status block immediately or the sender never completes. See [Protocol cheat sheet](Protocol-cheat-sheet) and the [Experiment log](Experiment-log).
 3. After any failed/timed-out transfer: bulk-only reset (class request 0xFF) + clear both halts.
 4. udev rule must be numbered < 73 for `uaccess`.
 5. Recovery from anything weird: power-cycle the switch (power + both USB-C cables).

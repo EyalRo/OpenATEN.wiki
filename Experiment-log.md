@@ -23,3 +23,13 @@ Dated findings. Newest last. "V" = verified on hardware.
 - As the **slave ('S') end**: app initialises, switches mode, logs "ready", never initiates; our host-as-master TX never completes (VM end keeps no read pending) (V).
 - As the **master ('H') end**: app's mode-switch command times out after ~5 s with Win32 error 6; Windows resets the device every ~8 s and the app retries forever. Same command works from libusb. Unresolved: passthrough quirk vs real incompatibility.
 - See [Vendor software behaviour](Vendor-software-behaviour) and [Dev environment and test rigs](Dev-environment-and-test-rigs).
+
+## 2026-10-16 (later) — turn-taking, polling and throughput (all V)
+Setup: one end on the chipset xHCI, the other on the Thunderbolt xHCI of the same computer (the two controllers also give us a future passthrough option).
+- A TX only completes after the peer's RX has fully finished, including the host reading the RX status block. An earlier "TX needs an RX pending" hazard was really "the receiver must read its status block immediately". With that fixed a send takes ~2 ms.
+- With an RX armed on one end, that end cannot send; cancelling the RX or BOT-resetting does not free it (the firmware still considers it pending), and a USB device reset did not either. Short receive windows (≤ 400 ms) therefore never worked.
+- **Strict alternation**: one end TX→RX, the other RX→TX. A second RX without a TX in between is refused (CBW write times out); the state survives process exit, BOT reset and device reset. Recovery: the owing end sends its reply while the other end has an RX armed. Either physical end can start (the `H`/`S` INQUIRY role did not matter).
+- **Master-driven polling**: slave RX→TX, master TX→RX. 200/200 round trips, 477 Hz, 2 ms (p95 2.1 ms).
+- **Throughput** (sha256-verified): echo, both directions combined: 2 KiB 2.0, 8 KiB 7.6, 32 KiB 28, 64 KiB 48, 128 KiB 79, 256 KiB 106 MB/s. One-way push with a 2 KiB ack: 64 KiB 28, 256 KiB 61, 512 KiB 83, 1 MiB 101, 2 MiB 116 MB/s.
+- Not yet tested: shorter-than-buffer transfers, sizes above 2 MiB, behaviour with stale pending RX after a crash (needs the start-up resync).
+- Test code lives in the OpenATEN repo history/issues (#2, #4); prototype used python-libusb1 async transfers.
