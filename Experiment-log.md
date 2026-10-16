@@ -33,3 +33,10 @@ Setup: one end on the chipset xHCI, the other on the Thunderbolt xHCI of the sam
 - **Throughput** (sha256-verified): echo, both directions combined: 2 KiB 2.0, 8 KiB 7.6, 32 KiB 28, 64 KiB 48, 128 KiB 79, 256 KiB 106 MB/s. One-way push with a 2 KiB ack: 64 KiB 28, 256 KiB 61, 512 KiB 83, 1 MiB 101, 2 MiB 116 MB/s.
 - Not yet tested: shorter-than-buffer transfers, sizes above 2 MiB, behaviour with stale pending RX after a crash (needs the start-up resync).
 - Test code lives in the OpenATEN repo history/issues (#2, #4); prototype used python-libusb1 async transfers.
+
+## 2026-10-16 (evening) — link layer on hardware (all V)
+- `openaten link`: both roles in one process over the two real ends. 8 MiB and 64 MiB messages in each direction concurrently, SHA-256 verified: 75-90 MB/s combined, 0 errors.
+- Variable-length transfers are **not** supported: sending fewer bytes than the receiver armed hangs/refuses, more overflows. So every frame announces the wire length of the sender's *next* frame (this mirrors the vendor header's rx-length field) and the receiver arms exactly that.
+- **Crash recovery** (SIGKILL of a 2 GiB-per-direction transfer 4 s in, then a fresh run): the first design failed with `Overflow` because the surviving peer still expected a 1 MiB frame. Fix: any refused/overflowing/failed command → reset + default lengths; an idle firmware stall also resets lengths. After the fix 5/5 recoveries.
+- A refused command block takes as long as the host timeout to detect; use a short CBW timeout (1 s) separate from the data timeout (> 6 s) so loops stay responsive.
+- Process-exit crash: pyusb finalizers segfault if a thread is still blocked in libusb. Close ends explicitly; if a link thread cannot be stopped, `os._exit` instead of normal teardown.
