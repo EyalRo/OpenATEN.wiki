@@ -75,3 +75,10 @@ Two on/off cycles with a passive per-second event counter over all input devices
 - **ON**: physical devices silent (the grab is in effect), the receiving end's `590A01 USB Storage Mouse` carries the touchpad motion (tens to hundreds of events/s) and its `Keyboard` carries the typing; the desktop consumes them, so the user can still type and point (loopback: the other computer is this machine).
 - The path: evdev (grabbed) -> forwarder (hotkey, touchpad/keyboard translation) -> HID command on one bridge end -> firmware -> the other end's HID interface -> kernel input devices -> compositor.
 - Still open: test with a real second computer; edge-based hand-off.
+
+## 2026-10-17 — background daemon and Noctalia bar widget (V on this host)
+- `openaten daemon` owns the input forwarder (`EvdevRunner`), publishes `$XDG_RUNTIME_DIR/openaten/status.json` (atomic, heartbeat every 2 s) and listens on `ctl.sock`; `openaten ctl {status,on,off,toggle,quit}` talks to it. The bridge end is claimed lazily when forwarding turns on and released 2 s after it turns off, so other tools can use it meanwhile.
+- `nix build .#default` packages `openaten` (pyusb + evdev, libusb wrapped).
+- Noctalia v5 widget (`stags/openaten` in the personal plugins repo): polls `status.json` every second (dim = no daemon/bridge, primary = forwarding, red = error); click runs `openaten ctl toggle`.
+- Noctalia notes: a plugin needs `plugin_api` (integer) in both `plugin.toml` and its catalog row or it is silently ignored (see `~/.cache/noctalia/noctalia.log`); the shell's `PATH` does not include ad-hoc builds, so use an absolute path to `openaten`.
+- Default hotkey changed to `ctrl+alt+shift+k` (the Preonic has no Scroll Lock; `ctrl+alt+Fn` switches TTYs).
