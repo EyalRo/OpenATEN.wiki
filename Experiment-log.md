@@ -56,3 +56,9 @@ Setup: IOMMU enabled (`intel_iommu=on iommu=pt`); the Thunderbolt 3 xHCI (`0000:
 - Unit-tested (no hardware): key/mouse translation, hotkey toggle, release-all, HID injection through the link on both roles, "poll fast while input is flowing" flag.
 - **Unresolved**: intermittent refusal of the first stand-alone command after a session, and of HID injection in an end-to-end script (see issue "Intermittent refusal..."). The kernel is not bound to the bridge ends in those states. Likely needs a real second computer to separate loopback artefacts from firmware behaviour.
 - Not testable here: real evdev devices (user not in the `input` group; NixOS config edit pending rebuild).
+
+## 2026-10-17 — first real run of `openaten forward` (V)
+- Real keyboards/mice (laptop keyboard, Preonic, touchpad) are found and watched; hotkey toggling works.
+- **Bug found:** grabbing evdev devices while a key is physically down (the hotkey's own modifiers) leaves the desktop without the key's release event, so it treats the key as held: stuck modifiers (every `g` produced `^G`). Fixed by applying grab/ungrab only when no key or button is down (tracked from events and confirmed with `active_keys()`), releasing the peer's keys immediately on toggle-off, and draining until keys are up on exit.
+- Recovery if it ever happens: tap Ctrl, Shift, Alt and Super once each.
+- In loopback (both ends on this host) forwarded input re-enters this desktop through the other end's HID devices, so a real run shows the cursor moving/typing in the focused window.
