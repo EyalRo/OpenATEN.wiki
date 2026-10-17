@@ -14,6 +14,8 @@ Full reference: [`docs/protocol.md`](https://github.com/EyalRo/OpenATEN/blob/mai
 | 06 | INIT | none | accepted, no visible effect |
 | 07 | SWITCH(mode) | none | verified; re-enumerates both ends |
 
+**HID reports (verified):** mouse `01 buttons wheel dx dy` (5 B), keyboard `02 mods k1..k6` (8 B), report IDs required.
+
 **Packet (2 KiB, LE):** `+0 len(0x800) +4 rxlen +8 stream +C type +D resp +E flags +10 payload`.
 Types: C1 Connect, C2 Disconnect, C3 Alive, 50 MouseCross, 51 MouseCrossRsp, 53 ChangeOrientation, 41 Clipboard hdr, 88 Data, 42/43 paste/abort files, 85 Response.
 Connect payload: `+10 u32 maxxfer, +14 u16 0x0300, +16 u16 0x0102, +18 flag, +19 layout, +1A conn type (2)`.
