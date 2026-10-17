@@ -82,3 +82,9 @@ Two on/off cycles with a passive per-second event counter over all input devices
 - Noctalia v5 widget (`stags/openaten` in the personal plugins repo): polls `status.json` every second (dim = no daemon/bridge, primary = forwarding, red = error); click runs `openaten ctl toggle`.
 - Noctalia notes: a plugin needs `plugin_api` (integer) in both `plugin.toml` and its catalog row or it is silently ignored (see `~/.cache/noctalia/noctalia.log`); the shell's `PATH` does not include ad-hoc builds, so use an absolute path to `openaten`.
 - Default hotkey changed to `ctrl+alt+shift+k` (the Preonic has no Scroll Lock; `ctrl+alt+Fn` switches TTYs).
+
+## 2026-10-17 — first test on two real computers (V)
+Setup: xps15 and z590i (both NixOS, same `openaten` build), each on one ATEN upstream port. Each sees exactly one bridge end (`05e3:0627`); roles are **S on xps15, H on z590i** (the role reflects which port, not who initiated). No VM, no loopback.
+- **Link layer**: `openaten link --role master` (xps15) and `--role slave` (z590i), 8 MiB each way plus a hello message each way: delivered and checksum-intact both ways, 0 errors, 0 resyncs, 0 bad frames (11 frames each side). The data is deterministic, so each side verifies the other's payload independently.
+- **HID injection across computers**: a script on xps15 injected 20 mouse moves and shift/`a` key taps; on z590i the `590A01 USB Storage Mouse` evdev node received the motion and the `Keyboard` node the key events (passive evdev watcher over SSH). The injecting side's own devices stayed silent.
+- **Issue #17 observed with a real peer**: right after the link run, the first command on the xps15 end (state, then the HID injection) timed out, even though the z590i end answered normally. The end recovered by itself after roughly 10 s idle (consistent with the firmware idle-stall of a pending RX), after which injection worked. So it is not a loopback artefact; the workaround is to wait or to reset/retry.
