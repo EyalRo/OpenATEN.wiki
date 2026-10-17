@@ -68,3 +68,10 @@ Setup: IOMMU enabled (`intel_iommu=on iommu=pt`); the Thunderbolt 3 xHCI (`0000:
 - Verified fix: with `usbhid` bound, injecting `01 00 00 0a 00` yields `REL_X=10` on the peer's mouse evdev node and `02 02 00...`/`02 00 00...` yields `KEY_LEFTSHIFT` 1/0 on the peer's keyboard node; the injecting end's own nodes stay silent. (Method: passive evdev reads of the four `590A01 USB Storage` nodes, mapped to ends via sysfs.)
 - **Touchpad**: the user's pointer was the laptop touchpad (`DELL097D:00 ... Touchpad`, absolute), which the first forwarder ignored (so the local cursor kept moving). Now translated to relative motion.
 - Passive per-second event counting over all input devices is a good way to tell whether a grab is in effect (a grabbed device goes silent for other readers).
+
+## 2026-10-17 — input forwarding verified in loopback (V)
+Two on/off cycles with a passive per-second event counter over all input devices:
+- **OFF**: physical touchpad and laptop keyboard active, bridge input devices silent.
+- **ON**: physical devices silent (the grab is in effect), the receiving end's `590A01 USB Storage Mouse` carries the touchpad motion (tens to hundreds of events/s) and its `Keyboard` carries the typing; the desktop consumes them, so the user can still type and point (loopback: the other computer is this machine).
+- The path: evdev (grabbed) -> forwarder (hotkey, touchpad/keyboard translation) -> HID command on one bridge end -> firmware -> the other end's HID interface -> kernel input devices -> compositor.
+- Still open: test with a real second computer; edge-based hand-off.
