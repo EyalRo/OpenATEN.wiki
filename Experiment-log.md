@@ -49,3 +49,10 @@ Setup: IOMMU enabled (`intel_iommu=on iommu=pt`); the Thunderbolt 3 xHCI (`0000:
 - **State bit 4 (0x10, "data waiting") observed for the first time**, on the slave end while the real master's TX was pending. Polling the state byte and issuing RX when bit 4 is set receives the master's packet.
 - The master's TX blocks up to 4 s waiting for us to receive; when it fails the app logs "other side disconnected" and retries a second later. It does not wait for a Response before sending the next Connect.
 - **Not yet working:** our reply (a Connect, as the slave does in the vendor design) is never accepted; our TX command block times out (3 s) because the master's receive is not armed. The master's own pipe is busy with its next pending TX almost all the time, so it probably only gets a short window (~1 s between attempts) to see our bit 4 and receive. Untested: a much longer pending reply, or answering with a Response (0x85, same stream id).
+
+## 2026-10-16 (late night) — input forwarding groundwork (V = verified on hardware)
+- HID injection (cmd 0x02) can be issued from either end between exchanges without disturbing the turn-taking (39/39 master, 20/20 slave reports, all exchanges kept working) (V). Back-to-back injection: 180/180 at 0-50 ms spacing, ~0.8 ms per command (V).
+- The receiving end's HID **interrupt endpoint must be polled** (OS driver with an open input device) or the firmware refuses further injections. Test tools that detach `usbhid` must re-attach it.
+- Unit-tested (no hardware): key/mouse translation, hotkey toggle, release-all, HID injection through the link on both roles, "poll fast while input is flowing" flag.
+- **Unresolved**: intermittent refusal of the first stand-alone command after a session, and of HID injection in an end-to-end script (see issue "Intermittent refusal..."). The kernel is not bound to the bridge ends in those states. Likely needs a real second computer to separate loopback artefacts from firmware behaviour.
+- Not testable here: real evdev devices (user not in the `input` group; NixOS config edit pending rebuild).
