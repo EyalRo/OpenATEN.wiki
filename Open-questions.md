@@ -17,3 +17,9 @@ Tracked as issues; this page just states them. (Answered questions move to the [
 **New (vendor interop on a real controller)**
 - Why is our Connect reply never accepted by the real master? Hypotheses: its receive window is too short, it only polls the state byte when connected, or it expects a different reply type. See the Experiment log entry "vendor app on a real passed-through controller".
 - What exactly does state bit 4 mean (set on the receiver while the peer's TX is pending), and what sets bit 7/bit 3?
+
+**Edge hand-off (see [Edge hand-off](Edge-hand-off))**
+- Does the layer-shell strip behave under niri exactly as under sway (size, input region, pointer enter at the clamped edge, over fullscreen windows)?
+- Can the local pointer be warped on niri (uinput absolute device, libei via the portal)? It would remove the row mismatch on return and the HID slam on entry.
+- Can the receiver be positioned without assuming a flat acceleration profile there (e.g. the receiving agent warps its own pointer)?
+- Is the permanently held bridge end (link mode) compatible with using other tools on the same end?
